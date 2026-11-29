@@ -42,3 +42,76 @@ offline-first-messenger/
 ├── API.md                       # контракт REST и SignalR
 ├── DOCUMENTATION.md             # подробная документация
 └── README.md
+```
+
+## Быстрый старт
+
+### Требования
+
+- .NET SDK 10
+- Node.js 20+ и npm
+- Docker (для PostgreSQL и интеграционных тестов)
+
+### 1. Запуск инфраструктуры
+
+```bash
+docker compose -f Infrastructure/docker-compose.yml up -d
+```
+
+Поднимается только PostgreSQL. Файловое хранилище локально не запускается: без переменных `Storage__*` загрузка аватарок, обоев, фото и голосовых отвечает `503`, остальной функционал работает штатно.
+
+### 2. Backend
+
+```bash
+cd backend
+dotnet restore
+dotnet run --project src/Messenger.Api
+```
+
+API слушает `http://localhost:5080`, Swagger — `http://localhost:5080/swagger`, SignalR Hub — `/hubs/chat`.  
+В режиме Development схема БД создаётся автоматически.
+
+### 3. Frontend
+
+```bash
+cd Frontend
+npm install
+npm run dev
+```
+
+### Тесты
+
+```bash
+# Backend (для интеграционных тестов нужен запущенный Docker)
+cd backend && dotnet test
+
+# Frontend
+cd Frontend && npm test
+```
+
+## Конфигурация
+
+Секреты (строка подключения к БД, ключи хранилища, JWT-секрет) задаются через переменные окружения или локальный `.env`, который **не коммитится** в репозиторий. Шаблон — в `.env.example`.
+
+Имена переменных используют формат ASP.NET Core (`__` обозначает вложенность):
+
+| Переменная | Назначение |
+|------------|------------|
+| `ConnectionStrings__Postgres` | Строка подключения к PostgreSQL |
+| `Jwt__Key` | Секрет подписи JWT (не короче 32 символов) |
+| `Cors__Origins__0` | Разрешённый origin фронтенда (прод: `https://messenger1-g19r.onrender.com`) |
+| `App__PublicBaseUrl` | Адрес сайта для ссылок в письмах (прод: `https://messenger1-g19r.onrender.com`) |
+| `Resend__ApiKey`, `Resend__From` | Отправка писем через Resend (HTTPS). `From` — адрес на подтверждённом домене, например `no-reply@fozu-dev.site` |
+| `Smtp__Host`, `Smtp__Port`, `Smtp__User`, `Smtp__Password`, `Smtp__From` | Альтернатива: свой SMTP (порт 587). На бесплатном Render SMTP-порты закрыты |
+| `Storage__Endpoint`, `Storage__Region`, `Storage__Bucket`, `Storage__AccessKey`, `Storage__SecretKey` | Файловое хранилище (прод: Yandex Object Storage). Без них файловые эндпоинты отвечают `503` |
+| `Auth__RequireConfirmedEmail` | `true` — вход только с подтверждённой почтой (по умолчанию `false`) |
+
+Если не задан ни `Resend__ApiKey`, ни `Smtp__Host`, в Development письма выводятся в лог, а в Production не отправляются.
+
+### Продакшен (Render)
+
+Сервис развёрнут по адресу [https://messenger1-g19r.onrender.com](https://messenger1-g19r.onrender.com). Переменные окружения задаются в разделе Environment на Render. Письма отправляются через Resend с домена `fozu-dev.site`; подробности настройки описаны в [DOCUMENTATION.md](DOCUMENTATION.md) (раздел «Письма в продакшене»).
+
+## Документация
+
+Подробное описание архитектуры, API, моделей данных, протоколов, безопасности, тестирования и статуса реализации — в [DOCUMENTATION.md](DOCUMENTATION.md).
