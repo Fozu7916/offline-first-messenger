@@ -163,8 +163,8 @@ export function AuthPage() {
           </ul>
           <div className="preview" aria-hidden="true">
             <div className="msg in">Привет! Ты уже в сети?</div>
-            <div className="msg out">Да, вечером в доту?</div>
-            <div className="msg in">Сёдня не, у мя идз просрочено</div>
+            <div className="msg out">Да, как тебе мессенджер?</div>
+            <div className="msg in">Он крутой</div>
           </div>
         </div>
         <form className="card" onSubmit={submit} noValidate key={mode}>
